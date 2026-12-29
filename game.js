@@ -46,6 +46,15 @@ const pebbles = [
   { x: 245, y: 472, rx: 11, ry: 6, color: "#8a8278" }
 ];
 
+// Shutter switch to start/stop gear rotation
+const shutterSwitch = {
+  x: 150,
+  y: 430,
+  width: 28,
+  height: 22,
+  active: true
+};
+
 let solved = false;
 
 // Human-like 2D gardener character
@@ -67,6 +76,8 @@ const player = {
 const keys = { left: false, right: false, jump: false };
 
 function updateGearChain() {
+  driveGear.speed = shutterSwitch.active ? 0.025 : 0;
+
   // Reset all speeds
   for (const peg of pegs) {
     peg.speed = 0;
@@ -87,7 +98,9 @@ function updateGearChain() {
     prevSpeed = pegs[i].speed;
   }
 
-  if (connected) {
+  if (!shutterSwitch.active) {
+    statusText.textContent = "Shutter switch is OFF (press E near switch or click it)";
+  } else if (connected) {
     targetGear.speed = -prevSpeed;
     solved = true;
     statusText.textContent = "Garden in harmony! Level 1 complete.";
@@ -512,9 +525,55 @@ function drawPlayer(t) {
   ctx.restore();
 }
 
+function drawShutterSwitch() {
+  const { x, y, active } = shutterSwitch;
+  ctx.save();
+  ctx.translate(x, y);
+
+  // Stone base
+  ctx.fillStyle = "#6e655c";
+  ctx.beginPath();
+  ctx.roundRect(-16, -8, 32, 10, 3);
+  ctx.fill();
+
+  // Lever arm
+  ctx.strokeStyle = "#4a3b2c";
+  ctx.lineWidth = 4;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(0, -6);
+  ctx.lineTo(active ? 10 : -10, -24);
+  ctx.stroke();
+
+  // Switch knob (green = ON, red-amber = OFF)
+  ctx.beginPath();
+  ctx.arc(active ? 10 : -10, -24, 6, 0, Math.PI * 2);
+  ctx.fillStyle = active ? "#589c5f" : "#c95b49";
+  ctx.fill();
+  ctx.strokeStyle = "#3a2e25";
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Prompt if player is nearby
+  if (Math.abs(player.x - x) < 42 && player.y >= 390) {
+    ctx.fillStyle = "rgba(44, 38, 31, 0.8)";
+    ctx.font = "600 11px Segoe UI, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("Press E", 0, -36);
+  }
+
+  ctx.restore();
+}
+
+function toggleShutterSwitch() {
+  shutterSwitch.active = !shutterSwitch.active;
+  updateGearChain();
+}
+
 function render(time = 0) {
   drawGardenBackdrop();
   drawBonsaiTree();
+  drawShutterSwitch();
 
   // Draw drive & target gears
   driveGear.angle += driveGear.speed;
@@ -561,6 +620,12 @@ canvas.addEventListener("click", (e) => {
   const mx = (e.clientX - rect.left) * scaleX;
   const my = (e.clientY - rect.top) * scaleY;
 
+  // Check shutter switch click
+  if (Math.hypot(mx - shutterSwitch.x, my - (shutterSwitch.y - 14)) <= 24) {
+    toggleShutterSwitch();
+    return;
+  }
+
   for (const peg of pegs) {
     const dist = Math.hypot(mx - peg.x, my - peg.y);
     if (dist <= peg.radius) {
@@ -571,6 +636,9 @@ canvas.addEventListener("click", (e) => {
   if (e.key === "ArrowUp" || e.key === "w" || e.key === "W" || e.key === " ") {
     e.preventDefault();
     keys.jump = true;
+  }
+  if ((e.key === "e" || e.key === "E" || e.key === "Enter") && Math.abs(player.x - shutterSwitch.x) < 42) {
+    toggleShutterSwitch();
   }
 });
 
@@ -599,6 +667,9 @@ resetBtn.addEventListener("click", () => {
     e.preventDefault();
     keys.jump = true;
   }
+  if ((e.key === "e" || e.key === "E" || e.key === "Enter") && Math.abs(player.x - shutterSwitch.x) < 42) {
+    toggleShutterSwitch();
+  }
 });
 
 window.addEventListener("keyup", (e) => {
@@ -616,6 +687,9 @@ window.addEventListener("keydown", (e) => {
   if (e.key === "ArrowUp" || e.key === "w" || e.key === "W" || e.key === " ") {
     e.preventDefault();
     keys.jump = true;
+  }
+  if ((e.key === "e" || e.key === "E" || e.key === "Enter") && Math.abs(player.x - shutterSwitch.x) < 42) {
+    toggleShutterSwitch();
   }
 });
 
