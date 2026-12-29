@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bonsai Stroboscope</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="stage">
+    <header class="hud">
+      <div class="title-group">
+        <h1>Bonsai Stroboscope</h1>
+        <span class="badge">Level 1 &middot; Beginner</span>
+      </div>
+      <div class="controls">
+        <span id="status-text" class="status">Place gears to connect the drive to the target</span>
+        <button id="reset-btn" type="button">Reset</button>
+      </div>
+    </header>
+
+    <div class="canvas-wrap">
+      <canvas id="garden" width="840" height="540"></canvas>
+    </div>
+
+    <footer class="hint">
+      Click the wooden pegs in the garden to place or remove brass gears.
+    </footer>
+  </main>
+
+  <script src="game.js"></script>
+</body>
+</html>

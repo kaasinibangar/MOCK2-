@@ -1,0 +1,351 @@
+const canvas = document.getElementById("garden");
+const ctx = canvas.getContext("2d");
+const statusText = document.getElementById("status-text");
+const resetBtn = document.getElementById("reset-btn");
+
+const W = canvas.width;
+const H = canvas.height;
+
+// Level 1: Beginner Mode gear layout inside the bonsai garden
+const driveGear = {
+  x: 185,
+  y: 300,
+  radius: 44,
+  teeth: 12,
+  angle: 0,
+  speed: 0.025,
+  color: "#b8863b",
+  rim: "#8a6124"
+};
+
+const targetGear = {
+  x: 645,
+  y: 300,
+  radius: 44,
+  teeth: 12,
+  angle: 0,
+  speed: 0,
+  color: "#4e7c59",
+  rim: "#34573d"
+};
+
+// Pegs where the player can place or remove intermediate gears
+const pegs = [
+  { x: 273, y: 300, radius: 44, teeth: 12, hasGear: false, angle: 0, speed: 0 },
+  { x: 361, y: 300, radius: 44, teeth: 12, hasGear: false, angle: 0, speed: 0 },
+  { x: 449, y: 300, radius: 44, teeth: 12, hasGear: false, angle: 0, speed: 0 },
+  { x: 537, y: 300, radius: 44, teeth: 12, hasGear: false, angle: 0, speed: 0 }
+];
+
+// Decorative pebbles in the garden tray
+const pebbles = [
+  { x: 115, y: 458, rx: 14, ry: 8, color: "#8c857b" },
+  { x: 140, y: 466, rx: 9, ry: 6, color: "#a39b8f" },
+  { x: 690, y: 460, rx: 16, ry: 9, color: "#7d766d" },
+  { x: 722, y: 468, rx: 10, ry: 6, color: "#9c9488" },
+  { x: 245, y: 472, rx: 11, ry: 6, color: "#8a8278" }
+];
+
+let solved = false;
+
+function updateGearChain() {
+  // Reset all speeds
+  for (const peg of pegs) {
+    peg.speed = 0;
+  }
+  targetGear.speed = 0;
+  solved = false;
+
+  // Propagate rotation from driveGear through consecutive placed gears
+  let prevSpeed = driveGear.speed;
+  let connected = true;
+
+  for (let i = 0; i < pegs.length; i++) {
+    if (!pegs[i].hasGear) {
+      connected = false;
+      break;
+    }
+    pegs[i].speed = -prevSpeed;
+    prevSpeed = pegs[i].speed;
+  }
+
+  if (connected) {
+    targetGear.speed = -prevSpeed;
+    solved = true;
+    statusText.textContent = "Garden in harmony! Level 1 complete.";
+  } else {
+    const placedCount = pegs.filter((p) => p.hasGear).length;
+    statusText.textContent = `Gears placed: ${placedCount} / ${pegs.length}`;
+  }
+}
+
+function drawGardenBackdrop() {
+  // Warm paper sky
+  const sky = ctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, "#f7f3e8");
+  sky.addColorStop(1, "#eae2d0");
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, H);
+
+  // Soft sun
+  ctx.beginPath();
+  ctx.arc(690, 95, 38, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(222, 138, 92, 0.28)";
+  ctx.fill();
+
+  // Distant mist hills
+  ctx.fillStyle = "rgba(148, 166, 142, 0.22)";
+  ctx.beginPath();
+  ctx.moveTo(0, 390);
+  ctx.quadraticCurveTo(210, 310, 440, 370);
+  ctx.quadraticCurveTo(640, 420, W, 340);
+  ctx.lineTo(W, H);
+  ctx.lineTo(0, H);
+  ctx.closePath();
+  ctx.fill();
+
+  // Wooden garden table
+  ctx.fillStyle = "#6f4e37";
+  ctx.fillRect(0, 440, W, 100);
+  ctx.fillStyle = "#593d2b";
+  ctx.fillRect(0, 440, W, 8);
+
+  // Miniature garden tray (sand & moss)
+  ctx.fillStyle = "#d9cdb8";
+  ctx.beginPath();
+  ctx.roundRect(65, 430, W - 130, 56, 10);
+  ctx.fill();
+  ctx.strokeStyle = "#8a7964";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  // Raked sand lines
+  ctx.strokeStyle = "rgba(138, 121, 100, 0.35)";
+  ctx.lineWidth = 1.5;
+  for (let y = 442; y <= 474; y += 8) {
+    ctx.beginPath();
+    ctx.moveTo(85, y);
+    ctx.lineTo(W - 85, y);
+    ctx.stroke();
+  }
+
+  // Moss patches
+  ctx.fillStyle = "#6b8e4e";
+  ctx.beginPath();
+  ctx.ellipse(180, 442, 55, 12, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(640, 442, 60, 12, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Pebbles
+  for (const p of pebbles) {
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.ellipse(p.x, p.y, p.rx, p.ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawBonsaiTree() {
+  // Ceramic pot
+  ctx.fillStyle = "#4a5d6e";
+  ctx.beginPath();
+  ctx.moveTo(350, 430);
+  ctx.lineTo(490, 430);
+  ctx.lineTo(474, 462);
+  ctx.lineTo(366, 462);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = "#374654";
+  ctx.fillRect(344, 424, 152, 9);
+
+  // Trunk
+  ctx.strokeStyle = "#5c4033";
+  ctx.lineCap = "round";
+  ctx.lineWidth = 18;
+  ctx.beginPath();
+  ctx.moveTo(420, 424);
+  ctx.bezierCurveTo(410, 350, 370, 300, 395, 220);
+  ctx.stroke();
+
+  // Branches
+  ctx.lineWidth = 10;
+  ctx.beginPath();
+  ctx.moveTo(392, 275);
+  ctx.quadraticCurveTo(340, 240, 300, 215);
+  ctx.stroke();
+
+  ctx.lineWidth = 9;
+  ctx.beginPath();
+  ctx.moveTo(394, 240);
+  ctx.quadraticCurveTo(455, 200, 515, 185);
+  ctx.stroke();
+
+  // Foliage pads
+  const pads = [
+    { x: 295, y: 205, rx: 58, ry: 26, color: "#4d7847" },
+    { x: 395, y: 175, rx: 74, ry: 32, color: "#588751" },
+    { x: 520, y: 178, rx: 60, ry: 26, color: "#476e42" },
+    { x: 400, y: 155, rx: 52, ry: 22, color: "#689a5f" }
+  ];
+
+  for (const pad of pads) {
+    ctx.fillStyle = pad.color;
+    ctx.beginPath();
+    ctx.ellipse(pad.x, pad.y, pad.rx, pad.ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawGear(x, y, radius, teeth, angle, fill, rim) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+
+  const outerR = radius + 7;
+  const innerR = radius - 3;
+
+  // Gear teeth
+  ctx.fillStyle = rim;
+  ctx.beginPath();
+  for (let i = 0; i < teeth; i++) {
+    const a1 = (i / teeth) * Math.PI * 2;
+    const a2 = ((i + 0.35) / teeth) * Math.PI * 2;
+    const a3 = ((i + 0.5) / teeth) * Math.PI * 2;
+    const a4 = ((i + 0.85) / teeth) * Math.PI * 2;
+
+    if (i === 0) {
+      ctx.moveTo(Math.cos(a1) * innerR, Math.sin(a1) * innerR);
+    } else {
+      ctx.lineTo(Math.cos(a1) * innerR, Math.sin(a1) * innerR);
+    }
+    ctx.lineTo(Math.cos(a2) * outerR, Math.sin(a2) * outerR);
+    ctx.lineTo(Math.cos(a3) * outerR, Math.sin(a3) * outerR);
+    ctx.lineTo(Math.cos(a4) * innerR, Math.sin(a4) * innerR);
+  }
+  ctx.closePath();
+  ctx.fill();
+
+  // Gear body
+  ctx.beginPath();
+  ctx.arc(0, 0, radius - 2, 0, Math.PI * 2);
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = rim;
+  ctx.stroke();
+
+  // Spokes
+  ctx.strokeStyle = rim;
+  ctx.lineWidth = 3;
+  for (let i = 0; i < 4; i++) {
+    const a = (i * Math.PI) / 2;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(Math.cos(a) * (radius - 10), Math.sin(a) * (radius - 10));
+    ctx.stroke();
+  }
+
+  // Center axle
+  ctx.beginPath();
+  ctx.arc(0, 0, 8, 0, Math.PI * 2);
+  ctx.fillStyle = "#3a2e25";
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function drawPeg(peg) {
+  ctx.save();
+  ctx.translate(peg.x, peg.y);
+
+  // Subtle dashed guide ring
+  ctx.beginPath();
+  ctx.setLineDash([5, 5]);
+  ctx.arc(0, 0, peg.radius, 0, Math.PI * 2);
+  ctx.strokeStyle = "rgba(92, 64, 51, 0.35)";
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Wooden peg
+  ctx.beginPath();
+  ctx.arc(0, 0, 9, 0, Math.PI * 2);
+  ctx.fillStyle = "#7b5a44";
+  ctx.fill();
+  ctx.strokeStyle = "#4d3627";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function render() {
+  drawGardenBackdrop();
+  drawBonsaiTree();
+
+  // Draw drive & target gears
+  driveGear.angle += driveGear.speed;
+  drawGear(
+    driveGear.x,
+    driveGear.y,
+    driveGear.radius,
+    driveGear.teeth,
+    driveGear.angle,
+    driveGear.color,
+    driveGear.rim
+  );
+
+  targetGear.angle += targetGear.speed;
+  drawGear(
+    targetGear.x,
+    targetGear.y,
+    targetGear.radius,
+    targetGear.teeth,
+    targetGear.angle,
+    targetGear.color,
+    targetGear.rim
+  );
+
+  // Draw pegs and placed gears
+  for (const peg of pegs) {
+    if (peg.hasGear) {
+      peg.angle += peg.speed;
+      drawGear(peg.x, peg.y, peg.radius, peg.teeth, peg.angle, "#c99a49", "#8a6124");
+    } else {
+      drawPeg(peg);
+    }
+  }
+
+  requestAnimationFrame(render);
+}
+
+canvas.addEventListener("click", (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = W / rect.width;
+  const scaleY = H / rect.height;
+  const mx = (e.clientX - rect.left) * scaleX;
+  const my = (e.clientY - rect.top) * scaleY;
+
+  for (const peg of pegs) {
+    const dist = Math.hypot(mx - peg.x, my - peg.y);
+    if (dist <= peg.radius) {
+      peg.hasGear = !peg.hasGear;
+      updateGearChain();
+      break;
+    }
+  }
+});
+
+resetBtn.addEventListener("click", () => {
+  for (const peg of pegs) {
+    peg.hasGear = false;
+    peg.angle = 0;
+  }
+  targetGear.angle = 0;
+  updateGearChain();
+});
+
+updateGearChain();
+render();
