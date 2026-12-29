@@ -48,10 +48,12 @@ const pebbles = [
 
 let solved = false;
 
-// Shutter switch that controls the drive gear rotation
+// Shutter switch to control the rotation gear
 const shutterSwitch = {
-  x: 145,
+  x: 235,
   y: 430,
+  width: 28,
+  height: 30,
   active: true
 };
 
@@ -75,8 +77,12 @@ const keys = { left: false, right: false, jump: false };
 
 function updateGearChain() {
   // Reset all speeds
-  // Check shutter switch click
-  if (Math.hypot(mx - shutterSwitch.x, my - (shutterSwitch.y - 16)) <= 26) {
+  // Check if player clicked the shutter switch
+  if (
+    Math.abs(mx - shutterSwitch.x) <= 22 &&
+    my >= shutterSwitch.y - 42 &&
+    my <= shutterSwitch.y + 4
+  ) {
     shutterSwitch.active = !shutterSwitch.active;
     updateGearChain();
     return;
@@ -106,7 +112,7 @@ function updateGearChain() {
     solved = true;
     statusText.textContent = "Garden in harmony! Level 1 complete.";
   } else if (connected && !shutterSwitch.active) {
-    statusText.textContent = "Gears connected! Flip the shutter switch (E) to spin.";
+    statusText.textContent = "Shutter switch is OFF. Flip it to spin the gears.";
   } else {
     const placedCount = pegs.filter((p) => p.hasGear).length;
     statusText.textContent = `Gears placed: ${placedCount} / ${pegs.length}`;
@@ -530,40 +536,52 @@ function drawPlayer(t) {
 
 function drawShutterSwitch() {
   const { x, y, active } = shutterSwitch;
-  const nearPlayer = Math.hypot(player.x - x, player.y - y) < 48;
+  const nearPlayer = Math.abs(player.x - x) < 42 && Math.abs(player.y - y) < 45;
 
   ctx.save();
   ctx.translate(x, y);
 
-  // Switch base
+  // Wooden base
   ctx.fillStyle = "#5c4033";
   ctx.beginPath();
   ctx.roundRect(-14, -8, 28, 8, 3);
   ctx.fill();
 
-  // Lever arm
-  ctx.strokeStyle = "#8a6124";
-  ctx.lineWidth = 4;
-  ctx.lineCap = "round";
+  // Shutter housing
+  ctx.fillStyle = active ? "#4e7c59" : "#8c4a3e";
   ctx.beginPath();
-  ctx.moveTo(0, -6);
-  ctx.lineTo(active ? 10 : -10, -26);
+  ctx.roundRect(-10, -24, 20, 16, 4);
+  ctx.fill();
+  ctx.strokeStyle = "#3a2e25";
+  ctx.lineWidth = 1.5;
   ctx.stroke();
 
-  // Lever knob
+  // Lever arm
+  ctx.save();
+  ctx.translate(0, -16);
+  ctx.rotate(active ? 0.45 : -0.45);
+  ctx.strokeStyle = "#d9b775";
+  ctx.lineWidth = 3.5;
+  ctx.lineCap = "round";
   ctx.beginPath();
-  ctx.arc(active ? 10 : -10, -26, 5, 0, Math.PI * 2);
-  ctx.fillStyle = active ? "#588751" : "#c46d53";
+  ctx.moveTo(0, 0);
+  ctx.lineTo(0, -16);
+  ctx.stroke();
+
+  ctx.fillStyle = "#c99a49";
+  ctx.beginPath();
+  ctx.arc(0, -17, 4.5, 0, Math.PI * 2);
   ctx.fill();
+  ctx.restore();
 
   // Prompt when player is nearby
   if (nearPlayer) {
-    ctx.fillStyle = "rgba(44, 38, 31, 0.8)";
+    ctx.fillStyle = "rgba(44, 38, 31, 0.85)";
     ctx.beginPath();
-    ctx.roundRect(-24, -52, 48, 18, 4);
+    ctx.roundRect(-22, -52, 44, 18, 5);
     ctx.fill();
     ctx.fillStyle = "#faf6ee";
-    ctx.font = "600 11px sans-serif";
+    ctx.font = "600 11px Segoe UI, sans-serif";
     ctx.textAlign = "center";
     ctx.fillText("[E] Flip", 0, -39);
   }
@@ -601,8 +619,12 @@ function render(time = 0) {
   );
 
   // Draw pegs and placed gears
-  // Check shutter switch click
-  if (Math.hypot(mx - shutterSwitch.x, my - (shutterSwitch.y - 16)) <= 26) {
+  // Check if player clicked the shutter switch
+  if (
+    Math.abs(mx - shutterSwitch.x) <= 22 &&
+    my >= shutterSwitch.y - 42 &&
+    my <= shutterSwitch.y + 4
+  ) {
     shutterSwitch.active = !shutterSwitch.active;
     updateGearChain();
     return;
@@ -630,8 +652,12 @@ canvas.addEventListener("click", (e) => {
   const mx = (e.clientX - rect.left) * scaleX;
   const my = (e.clientY - rect.top) * scaleY;
 
-  // Check shutter switch click
-  if (Math.hypot(mx - shutterSwitch.x, my - (shutterSwitch.y - 16)) <= 26) {
+  // Check if player clicked the shutter switch
+  if (
+    Math.abs(mx - shutterSwitch.x) <= 22 &&
+    my >= shutterSwitch.y - 42 &&
+    my <= shutterSwitch.y + 4
+  ) {
     shutterSwitch.active = !shutterSwitch.active;
     updateGearChain();
     return;
@@ -648,11 +674,11 @@ canvas.addEventListener("click", (e) => {
     e.preventDefault();
     keys.jump = true;
   }
-  if ((e.key === "e" || e.key === "E" || e.key === "Enter") && !e.repeat) {
-    if (Math.hypot(player.x - shutterSwitch.x, player.y - shutterSwitch.y) < 48) {
-      shutterSwitch.active = !shutterSwitch.active;
-      updateGearChain();
-    }
+  if ((e.key === "e" || e.key === "E" || e.key === "Enter") &&
+      Math.abs(player.x - shutterSwitch.x) < 42 &&
+      Math.abs(player.y - shutterSwitch.y) < 45) {
+    shutterSwitch.active = !shutterSwitch.active;
+    updateGearChain();
   }
 });
 
@@ -669,8 +695,12 @@ updateGearChain();
 });
 
 resetBtn.addEventListener("click", () => {
-  // Check shutter switch click
-  if (Math.hypot(mx - shutterSwitch.x, my - (shutterSwitch.y - 16)) <= 26) {
+  // Check if player clicked the shutter switch
+  if (
+    Math.abs(mx - shutterSwitch.x) <= 22 &&
+    my >= shutterSwitch.y - 42 &&
+    my <= shutterSwitch.y + 4
+  ) {
     shutterSwitch.active = !shutterSwitch.active;
     updateGearChain();
     return;
@@ -688,11 +718,11 @@ resetBtn.addEventListener("click", () => {
     e.preventDefault();
     keys.jump = true;
   }
-  if ((e.key === "e" || e.key === "E" || e.key === "Enter") && !e.repeat) {
-    if (Math.hypot(player.x - shutterSwitch.x, player.y - shutterSwitch.y) < 48) {
-      shutterSwitch.active = !shutterSwitch.active;
-      updateGearChain();
-    }
+  if ((e.key === "e" || e.key === "E" || e.key === "Enter") &&
+      Math.abs(player.x - shutterSwitch.x) < 42 &&
+      Math.abs(player.y - shutterSwitch.y) < 45) {
+    shutterSwitch.active = !shutterSwitch.active;
+    updateGearChain();
   }
 });
 
@@ -712,11 +742,11 @@ window.addEventListener("keydown", (e) => {
     e.preventDefault();
     keys.jump = true;
   }
-  if ((e.key === "e" || e.key === "E" || e.key === "Enter") && !e.repeat) {
-    if (Math.hypot(player.x - shutterSwitch.x, player.y - shutterSwitch.y) < 48) {
-      shutterSwitch.active = !shutterSwitch.active;
-      updateGearChain();
-    }
+  if ((e.key === "e" || e.key === "E" || e.key === "Enter") &&
+      Math.abs(player.x - shutterSwitch.x) < 42 &&
+      Math.abs(player.y - shutterSwitch.y) < 45) {
+    shutterSwitch.active = !shutterSwitch.active;
+    updateGearChain();
   }
 });
 
