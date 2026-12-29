@@ -65,15 +65,20 @@ const platformGear = {
   teeth: 10,
   angle: 0,
   speed: 0.03,
-  active: false
+  frozenUntil: 0
 };
 
-// Switch on the right platform to activate the platform rotation gear
+// Switch on the right platform to freeze the platform rotation gear
 const platformSwitch = {
   x: 655,
   y: 388,
   active: false
 };
+
+function freezePlatformGear() {
+  platformGear.frozenUntil = performance.now() + 3000;
+  platformSwitch.active = true;
+}
 
 // Human-like 2D gardener character
 const player = {
@@ -111,7 +116,7 @@ function updateGearChain() {
     my >= platformSwitch.y - 42 &&
     my <= platformSwitch.y + 4
   ) {
-    platformSwitch.active = !platformSwitch.active;
+    freezePlatformGear();
     return;
   }
 
@@ -662,7 +667,7 @@ function render(time = 0) {
     my >= platformSwitch.y - 42 &&
     my <= platformSwitch.y + 4
   ) {
-    platformSwitch.active = !platformSwitch.active;
+    freezePlatformGear();
     return;
   }
 
@@ -675,22 +680,37 @@ function render(time = 0) {
     }
   }
 
-  // Platform rotation gear between the garden platforms
-  if (platformSwitch.active) {
+  // Platform rotation gear between the garden platforms (freezes briefly when switch is activated)
+  const isFrozen = time < platformGear.frozenUntil;
+  if (!isFrozen) {
     platformGear.angle += platformGear.speed;
+    platformSwitch.active = false;
   }
+
   drawGear(
     platformGear.x,
     platformGear.y,
     platformGear.radius,
     platformGear.teeth,
     platformGear.angle,
-    "#7a9e7e",
-    "#47664b"
+    isFrozen ? "#8ab4c9" : "#7a9e7e",
+    isFrozen ? "#4e748a" : "#47664b"
   );
 
+  if (isFrozen) {
+    const secs = Math.ceil((platformGear.frozenUntil - time) / 1000);
+    ctx.fillStyle = "rgba(44, 38, 31, 0.8)";
+    ctx.beginPath();
+    ctx.roundRect(platformGear.x - 28, platformGear.y - 58, 56, 18, 5);
+    ctx.fill();
+    ctx.fillStyle = "#e6f4fa";
+    ctx.font = "600 11px Segoe UI, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(`Frozen ${secs}s`, platformGear.x, platformGear.y - 45);
+  }
+
   drawSwitch(shutterSwitch, "[E] Flip");
-  drawSwitch(platformSwitch, "[E] Gear");
+  drawSwitch(platformSwitch, "[E] Freeze");
   drawPlayer(time);
 
   requestAnimationFrame(render);
@@ -719,7 +739,7 @@ canvas.addEventListener("click", (e) => {
     my >= platformSwitch.y - 42 &&
     my <= platformSwitch.y + 4
   ) {
-    platformSwitch.active = !platformSwitch.active;
+    freezePlatformGear();
     return;
   }
 
@@ -739,7 +759,7 @@ canvas.addEventListener("click", (e) => {
       shutterSwitch.active = !shutterSwitch.active;
       updateGearChain();
     } else if (Math.abs(player.x - platformSwitch.x) < 42 && Math.abs(player.y - platformSwitch.y) < 45) {
-      platformSwitch.active = !platformSwitch.active;
+      freezePlatformGear();
     }
   }
 });
@@ -773,7 +793,7 @@ resetBtn.addEventListener("click", () => {
     my >= platformSwitch.y - 42 &&
     my <= platformSwitch.y + 4
   ) {
-    platformSwitch.active = !platformSwitch.active;
+    freezePlatformGear();
     return;
   }
 
@@ -794,7 +814,7 @@ resetBtn.addEventListener("click", () => {
       shutterSwitch.active = !shutterSwitch.active;
       updateGearChain();
     } else if (Math.abs(player.x - platformSwitch.x) < 42 && Math.abs(player.y - platformSwitch.y) < 45) {
-      platformSwitch.active = !platformSwitch.active;
+      freezePlatformGear();
     }
   }
 });
@@ -820,7 +840,7 @@ window.addEventListener("keydown", (e) => {
       shutterSwitch.active = !shutterSwitch.active;
       updateGearChain();
     } else if (Math.abs(player.x - platformSwitch.x) < 42 && Math.abs(player.y - platformSwitch.y) < 45) {
-      platformSwitch.active = !platformSwitch.active;
+      freezePlatformGear();
     }
   }
 });
