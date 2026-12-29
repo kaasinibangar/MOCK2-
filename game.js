@@ -126,12 +126,14 @@ function updateGearChain() {
   finishPoint.reached = false;
 
   if (currentLevel === 2) {
-    levelBadge.textContent = "Level 2 \u00b7 New Garden";
+    levelBadge.textContent = "Level 2 \u00b7 Split Path";
     levelBtn.textContent = "Level 1";
-    statusText.textContent = "Explore the new 3-tier bonsai garden!";
+    finishPoint.y = 375;
+    statusText.textContent = "Choose the right platform path to reach the lantern!";
   } else {
     levelBadge.textContent = "Level 1 \u00b7 Beginner";
     levelBtn.textContent = "Level 2";
+    finishPoint.y = 388;
     updateGearChain();
   }
 }
@@ -209,10 +211,11 @@ function drawLevel2Backdrop() {
   ctx.closePath();
   ctx.fill();
 
-  // Stepped garden platforms (3-tier layout)
+  // Split platform paths in Level 2: upper path (correct) & lower path (dead end)
   const platforms = [
     { x: 75, y: 395, w: 145, color: "#7b8a8b", leg: "#5b6869" },
-    { x: 335, y: 340, w: 155, color: "#8c7a6b", leg: "#695a4e" },
+    { x: 320, y: 295, w: 150, color: "#8c7a6b", leg: "#695a4e" },
+    { x: 320, y: 385, w: 130, color: "#9c6b6b", leg: "#734d4d" },
     { x: 610, y: 375, w: 155, color: "#6b8e78", leg: "#4d6957" }
   ];
 
@@ -225,6 +228,12 @@ function drawLevel2Backdrop() {
     ctx.fillRect(p.x + 18, p.y + 16, 14, 430 - p.y - 16);
     ctx.fillRect(p.x + p.w - 32, p.y + 16, 14, 430 - p.y - 16);
   }
+
+  // Dead-end stone marker on the lower split path
+  ctx.fillStyle = "#5c534d";
+  ctx.beginPath();
+  ctx.roundRect(425, 365, 22, 20, 5);
+  ctx.fill();
 
   // Garden table & tray
   ctx.fillStyle = "#54433a";
@@ -242,7 +251,7 @@ function drawLevel2Backdrop() {
 
   // Companion bonsai trees on platforms
   drawMiniBonsai(145, 395, "#8a5a6e", 0.72);
-  drawMiniBonsai(412, 340, "#4a6b7c", 0.68);
+  drawMiniBonsai(395, 295, "#4a6b7c", 0.65);
 }
 
 function drawGardenBackdrop() {
@@ -565,7 +574,8 @@ function drawPlayer(t) {
     currentLevel === 2
       ? [
           { x1: 75, x2: 220, y: 395 },
-          { x1: 335, x2: 490, y: 340 },
+          { x1: 320, x2: 470, y: 295 },
+          { x1: 320, x2: 450, y: 385 },
           { x1: 610, x2: 765, y: 375 }
         ]
       : [
@@ -596,12 +606,18 @@ function drawPlayer(t) {
     player.onGround = true;
   }
 
+  // Check if player took the lower dead-end path in Level 2
+  if (currentLevel === 2 && !finishPoint.reached && player.x > 395 && player.x < 455 && player.y === 385) {
+    statusText.textContent = "Dead end! Jump back and take the upper path.";
+  }
+
   // Check if player reached the finish point
+  const targetFinishY = currentLevel === 2 ? 375 : finishPoint.y;
   if (!finishPoint.reached &&
       Math.abs(player.x - finishPoint.x) < 26 &&
-      Math.abs(player.y - finishPoint.y) < 30) {
+      Math.abs(player.y - targetFinishY) < 30) {
     finishPoint.reached = true;
-    statusText.textContent = "Level 1 Complete! You crossed the garden safely.";
+    statusText.textContent = `Level ${currentLevel} Complete! You crossed the garden safely.`;
   }
 
   if (Math.abs(player.vx) > 0.2 && player.onGround) {
@@ -853,6 +869,9 @@ function render(time = 0) {
     drawSwitch(shutterSwitch, "[E] Flip");
     drawSwitch(platformSwitch, "[E] Freeze");
     drawFinishPoint();
+  } else {
+    finishPoint.y = 375;
+    drawFinishPoint();
   }
 
   drawPlayer(time);
@@ -883,12 +902,14 @@ canvas.addEventListener("click", (e) => {
   finishPoint.reached = false;
 
   if (currentLevel === 2) {
-    levelBadge.textContent = "Level 2 \u00b7 New Garden";
+    levelBadge.textContent = "Level 2 \u00b7 Split Path";
     levelBtn.textContent = "Level 1";
-    statusText.textContent = "Explore the new 3-tier bonsai garden!";
+    finishPoint.y = 375;
+    statusText.textContent = "Choose the right platform path to reach the lantern!";
   } else {
     levelBadge.textContent = "Level 1 \u00b7 Beginner";
     levelBtn.textContent = "Level 2";
+    finishPoint.y = 388;
     updateGearChain();
   }
 }
@@ -933,12 +954,14 @@ updateGearChain();
   finishPoint.reached = false;
 
   if (currentLevel === 2) {
-    levelBadge.textContent = "Level 2 \u00b7 New Garden";
+    levelBadge.textContent = "Level 2 \u00b7 Split Path";
     levelBtn.textContent = "Level 1";
-    statusText.textContent = "Explore the new 3-tier bonsai garden!";
+    finishPoint.y = 375;
+    statusText.textContent = "Choose the right platform path to reach the lantern!";
   } else {
     levelBadge.textContent = "Level 1 \u00b7 Beginner";
     levelBtn.textContent = "Level 2";
+    finishPoint.y = 388;
     updateGearChain();
   }
 }
@@ -969,12 +992,14 @@ function switchLevel(lvl) {
   finishPoint.reached = false;
 
   if (currentLevel === 2) {
-    levelBadge.textContent = "Level 2 \u00b7 New Garden";
+    levelBadge.textContent = "Level 2 \u00b7 Split Path";
     levelBtn.textContent = "Level 1";
-    statusText.textContent = "Explore the new 3-tier bonsai garden!";
+    finishPoint.y = 375;
+    statusText.textContent = "Choose the right platform path to reach the lantern!";
   } else {
     levelBadge.textContent = "Level 1 \u00b7 Beginner";
     levelBtn.textContent = "Level 2";
+    finishPoint.y = 388;
     updateGearChain();
   }
 }
@@ -1006,12 +1031,14 @@ resetBtn.addEventListener("click", () => {
   finishPoint.reached = false;
 
   if (currentLevel === 2) {
-    levelBadge.textContent = "Level 2 \u00b7 New Garden";
+    levelBadge.textContent = "Level 2 \u00b7 Split Path";
     levelBtn.textContent = "Level 1";
-    statusText.textContent = "Explore the new 3-tier bonsai garden!";
+    finishPoint.y = 375;
+    statusText.textContent = "Choose the right platform path to reach the lantern!";
   } else {
     levelBadge.textContent = "Level 1 \u00b7 Beginner";
     levelBtn.textContent = "Level 2";
+    finishPoint.y = 388;
     updateGearChain();
   }
 }
@@ -1057,12 +1084,14 @@ updateGearChain();
   finishPoint.reached = false;
 
   if (currentLevel === 2) {
-    levelBadge.textContent = "Level 2 \u00b7 New Garden";
+    levelBadge.textContent = "Level 2 \u00b7 Split Path";
     levelBtn.textContent = "Level 1";
-    statusText.textContent = "Explore the new 3-tier bonsai garden!";
+    finishPoint.y = 375;
+    statusText.textContent = "Choose the right platform path to reach the lantern!";
   } else {
     levelBadge.textContent = "Level 1 \u00b7 Beginner";
     levelBtn.textContent = "Level 2";
+    finishPoint.y = 388;
     updateGearChain();
   }
 }
@@ -1093,12 +1122,14 @@ function switchLevel(lvl) {
   finishPoint.reached = false;
 
   if (currentLevel === 2) {
-    levelBadge.textContent = "Level 2 \u00b7 New Garden";
+    levelBadge.textContent = "Level 2 \u00b7 Split Path";
     levelBtn.textContent = "Level 1";
-    statusText.textContent = "Explore the new 3-tier bonsai garden!";
+    finishPoint.y = 375;
+    statusText.textContent = "Choose the right platform path to reach the lantern!";
   } else {
     levelBadge.textContent = "Level 1 \u00b7 Beginner";
     levelBtn.textContent = "Level 2";
+    finishPoint.y = 388;
     updateGearChain();
   }
 }
@@ -1129,12 +1160,14 @@ window.addEventListener("keydown", (e) => {
   finishPoint.reached = false;
 
   if (currentLevel === 2) {
-    levelBadge.textContent = "Level 2 \u00b7 New Garden";
+    levelBadge.textContent = "Level 2 \u00b7 Split Path";
     levelBtn.textContent = "Level 1";
-    statusText.textContent = "Explore the new 3-tier bonsai garden!";
+    finishPoint.y = 375;
+    statusText.textContent = "Choose the right platform path to reach the lantern!";
   } else {
     levelBadge.textContent = "Level 1 \u00b7 Beginner";
     levelBtn.textContent = "Level 2";
+    finishPoint.y = 388;
     updateGearChain();
   }
 }
@@ -1165,12 +1198,14 @@ function switchLevel(lvl) {
   finishPoint.reached = false;
 
   if (currentLevel === 2) {
-    levelBadge.textContent = "Level 2 \u00b7 New Garden";
+    levelBadge.textContent = "Level 2 \u00b7 Split Path";
     levelBtn.textContent = "Level 1";
-    statusText.textContent = "Explore the new 3-tier bonsai garden!";
+    finishPoint.y = 375;
+    statusText.textContent = "Choose the right platform path to reach the lantern!";
   } else {
     levelBadge.textContent = "Level 1 \u00b7 Beginner";
     levelBtn.textContent = "Level 2";
+    finishPoint.y = 388;
     updateGearChain();
   }
 }
