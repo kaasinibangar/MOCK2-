@@ -87,8 +87,14 @@ const finishPoint = {
 
 // Level 2 rotating gears in different positions
 const level2Gears = [
-  { x: 270, y: 315, radius: 30, teeth: 10, angle: 0, speed: 0.028, color: "#b8863b", rim: "#8a6124" },
-  { x: 540, y: 330, radius: 34, teeth: 12, angle: 0, speed: -0.022, color: "#6b8e78", rim: "#466350" }
+  { x: 270, y: 315, radius: 30, teeth: 10, angle: 0, speed: 0.028, color: "#b8863b", rim: "#8a6124", active: true },
+  { x: 540, y: 330, radius: 34, teeth: 12, angle: 0, speed: -0.022, color: "#6b8e78", rim: "#466350", active: true }
+];
+
+// Two shutter switches in Level 2 to control each gear separately
+const level2Switches = [
+  { x: 175, y: 395, active: true, gearIndex: 0 },
+  { x: 355, y: 295, active: true, gearIndex: 1 }
 ];
 
 function freezePlatformGear() {
@@ -116,7 +122,18 @@ const keys = { left: false, right: false, jump: false };
 
 function updateGearChain() {
   // Reset all speeds
-  // Check if player clicked either switch
+  if (currentLevel === 2) {
+    for (const sw of level2Switches) {
+      if (Math.abs(mx - sw.x) <= 22 && my >= sw.y - 42 && my <= sw.y + 4) {
+        sw.active = !sw.active;
+        level2Gears[sw.gearIndex].active = sw.active;
+        return;
+      }
+    }
+    return;
+  }
+
+  // Check if player clicked either switch in Level 1
   if (
     Math.abs(mx - shutterSwitch.x) <= 22 &&
     my >= shutterSwitch.y - 42 &&
@@ -877,8 +894,13 @@ function render(time = 0) {
     drawFinishPoint();
   } else {
     for (const g of level2Gears) {
-      g.angle += g.speed;
+      if (g.active) {
+        g.angle += g.speed;
+      }
       drawGear(g.x, g.y, g.radius, g.teeth, g.angle, g.color, g.rim);
+    }
+    for (const sw of level2Switches) {
+      drawSwitch(sw, "[E] Flip");
     }
     finishPoint.y = 375;
     drawFinishPoint();
@@ -896,7 +918,18 @@ canvas.addEventListener("click", (e) => {
   const mx = (e.clientX - rect.left) * scaleX;
   const my = (e.clientY - rect.top) * scaleY;
 
-  // Check if player clicked either switch
+  if (currentLevel === 2) {
+    for (const sw of level2Switches) {
+      if (Math.abs(mx - sw.x) <= 22 && my >= sw.y - 42 && my <= sw.y + 4) {
+        sw.active = !sw.active;
+        level2Gears[sw.gearIndex].active = sw.active;
+        return;
+      }
+    }
+    return;
+  }
+
+  // Check if player clicked either switch in Level 1
   if (
     Math.abs(mx - shutterSwitch.x) <= 22 &&
     my >= shutterSwitch.y - 42 &&
@@ -945,7 +978,13 @@ updateGearChain();
     const dist = Math.hypot(mx - peg.x, my - peg.y);
     if (dist <= peg.radius) {
       peg.hasGear = !peg.hasGear;
-      window.addEventListener("keydown", (e) => {
+      updateGearChain();
+      break;
+    }
+  }
+});
+
+window.addEventListener("keydown", (e) => {
   if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = true;
   if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = true;
   if (e.key === "ArrowUp" || e.key === "w" || e.key === "W" || e.key === " ") {
@@ -953,34 +992,17 @@ updateGearChain();
     keys.jump = true;
   }
   if (e.key === "e" || e.key === "E" || e.key === "Enter") {
-    if (Math.abs(player.x - shutterSwitch.x) < 42 && Math.abs(player.y - shutterSwitch.y) < 45) {
+    if (currentLevel === 2) {
+      for (const sw of level2Switches) {
+        if (Math.abs(player.x - sw.x) < 42 && Math.abs(player.y - sw.y) < 45) {
+          sw.active = !sw.active;
+          level2Gears[sw.gearIndex].active = sw.active;
+          break;
+        }
+      }
+    } else if (Math.abs(player.x - shutterSwitch.x) < 42 && Math.abs(player.y - shutterSwitch.y) < 45) {
       shutterSwitch.active = !shutterSwitch.active;
-      function switchLevel(lvl) {
-  currentLevel = lvl;
-  player.x = 115;
-  player.y = 430;
-  player.vx = 0;
-  player.vy = 0;
-  finishPoint.reached = false;
-
-  if (currentLevel === 2) {
-    levelBadge.textContent = "Level 2 \u00b7 Split Path";
-    levelBtn.textContent = "Level 1";
-    finishPoint.y = 375;
-    statusText.textContent = "Choose the right platform path to reach the lantern!";
-  } else {
-    levelBadge.textContent = "Level 1 \u00b7 Beginner";
-    levelBtn.textContent = "Level 2";
-    finishPoint.y = 388;
-    updateGearChain();
-  }
-}
-
-levelBtn.addEventListener("click", () => {
-  switchLevel(currentLevel === 1 ? 2 : 1);
-});
-
-updateGearChain();
+      updateGearChain();
     } else if (Math.abs(player.x - platformSwitch.x) < 42 && Math.abs(player.y - platformSwitch.y) < 45) {
       freezePlatformGear();
     }
@@ -1025,7 +1047,18 @@ updateGearChain();
 });
 
 resetBtn.addEventListener("click", () => {
-  // Check if player clicked either switch
+  if (currentLevel === 2) {
+    for (const sw of level2Switches) {
+      if (Math.abs(mx - sw.x) <= 22 && my >= sw.y - 42 && my <= sw.y + 4) {
+        sw.active = !sw.active;
+        level2Gears[sw.gearIndex].active = sw.active;
+        return;
+      }
+    }
+    return;
+  }
+
+  // Check if player clicked either switch in Level 1
   if (
     Math.abs(mx - shutterSwitch.x) <= 22 &&
     my >= shutterSwitch.y - 42 &&
