@@ -94,7 +94,7 @@ function drawGardenBackdrop() {
   ctx.fill();
 
   // Distant mist hills
-  ctx.fillStyle = "rgba(148, 166, 142, 0.22)";
+  ctx.fillStyle = "rgba(148, 166, 142, 0.28)";
   ctx.beginPath();
   ctx.moveTo(0, 390);
   ctx.quadraticCurveTo(210, 310, 440, 370);
@@ -103,6 +103,23 @@ function drawGardenBackdrop() {
   ctx.lineTo(0, H);
   ctx.closePath();
   ctx.fill();
+
+  // Garden platforms (tiered wooden & stone stands)
+  ctx.fillStyle = "#b59d84";
+  ctx.beginPath();
+  ctx.roundRect(75, 392, 130, 16, 6);
+  ctx.fill();
+  ctx.fillStyle = "#8f7962";
+  ctx.fillRect(95, 408, 14, 24);
+  ctx.fillRect(170, 408, 14, 24);
+
+  ctx.fillStyle = "#a3b18a";
+  ctx.beginPath();
+  ctx.roundRect(635, 388, 135, 16, 6);
+  ctx.fill();
+  ctx.fillStyle = "#7a8a63";
+  ctx.fillRect(655, 404, 14, 28);
+  ctx.fillRect(735, 404, 14, 28);
 
   // Wooden garden table
   ctx.fillStyle = "#6f4e37";
@@ -196,6 +213,70 @@ function drawBonsaiTree() {
     ctx.ellipse(pad.x, pad.y, pad.rx, pad.ry, 0, 0, Math.PI * 2);
     ctx.fill();
   }
+
+  // Companion green bonsai trees on the garden platforms
+  drawMiniBonsai(140, 392, "#c46d53", 0.72);
+  drawMiniBonsai(702, 388, "#5a7d8c", 0.78);
+
+  // Small leaves scattered on the garden
+  const leaves = [
+    { x: 255, y: 185, rot: -0.4, color: "#76a868" },
+    { x: 470, y: 150, rot: 0.5, color: "#82b573" },
+    { x: 565, y: 205, rot: -0.2, color: "#6a995d" },
+    { x: 215, y: 438, rot: 0.3, color: "#7eb06f" },
+    { x: 590, y: 444, rot: -0.5, color: "#6d9c5f" }
+  ];
+
+  for (const leaf of leaves) {
+    ctx.save();
+    ctx.translate(leaf.x, leaf.y);
+    ctx.rotate(leaf.rot);
+    ctx.fillStyle = leaf.color;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 7, 3.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+function drawMiniBonsai(x, y, potColor, scale) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+
+  // Small pot
+  ctx.fillStyle = potColor;
+  ctx.beginPath();
+  ctx.moveTo(-36, 0);
+  ctx.lineTo(36, 0);
+  ctx.lineTo(28, 22);
+  ctx.lineTo(-28, 22);
+  ctx.closePath();
+  ctx.fill();
+
+  // Curved trunk
+  ctx.strokeStyle = "#614436";
+  ctx.lineWidth = 10;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.quadraticCurveTo(-14, -45, 8, -82);
+  ctx.stroke();
+
+  // Green foliage clusters
+  const clusters = [
+    { cx: -22, cy: -62, rx: 28, ry: 15, c: "#5d8f52" },
+    { cx: 14, cy: -88, rx: 34, ry: 17, c: "#6ba15e" },
+    { cx: 26, cy: -58, rx: 24, ry: 13, c: "#4e7a45" }
+  ];
+  for (const cl of clusters) {
+    ctx.fillStyle = cl.c;
+    ctx.beginPath();
+    ctx.ellipse(cl.cx, cl.cy, cl.rx, cl.ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
 }
 
 function drawGear(x, y, radius, teeth, angle, fill, rim) {
