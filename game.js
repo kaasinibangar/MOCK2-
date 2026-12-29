@@ -53,12 +53,18 @@ const player = {
   x: 115,
   y: 430,
   vx: 0,
-  speed: 2.8,
+  vy: 0,
+  maxSpeed: 3.6,
+  accel: 0.45,
+  friction: 0.82,
+  jumpForce: -9.5,
+  gravity: 0.45,
+  onGround: true,
   facing: 1,
   walkPhase: 0
 };
 
-const keys = { left: false, right: false };
+const keys = { left: false, right: false, jump: false };
 
 function updateGearChain() {
   // Reset all speeds
@@ -375,26 +381,65 @@ function drawPeg(peg) {
 }
 
 function drawPlayer(t) {
-  // Update horizontal movement
-  player.vx = 0;
+  // Smooth horizontal acceleration & friction
   if (keys.left) {
-    player.vx = -player.speed;
+    player.vx -= player.accel;
     player.facing = -1;
-  }
-  if (keys.right) {
-    player.vx = player.speed;
+  } else if (keys.right) {
+    player.vx += player.accel;
     player.facing = 1;
+  } else {
+    player.vx *= player.friction;
+    if (Math.abs(player.vx) < 0.08) player.vx = 0;
   }
 
+  player.vx = Math.max(-player.maxSpeed, Math.min(player.maxSpeed, player.vx));
   player.x = Math.max(80, Math.min(W - 80, player.x + player.vx));
-  if (player.vx !== 0) {
-    player.walkPhase += 0.18;
+
+  // Jump & gravity
+  if (keys.jump && player.onGround) {
+    player.vy = player.jumpForce;
+    player.onGround = false;
+  }
+
+  player.vy += player.gravity;
+  const prevY = player.y;
+  player.y += player.vy;
+
+  // Platform & ground landing
+  player.onGround = false;
+  const surfaces = [
+    { x1: 75, x2: 205, y: 392 },
+    { x1: 635, x2: 770, y: 388 }
+  ];
+
+  for (const s of surfaces) {
+    if (player.vy >= 0 && player.x >= s.x1 && player.x <= s.x2 && prevY <= s.y && player.y >= s.y) {
+      player.y = s.y;
+      player.vy = 0;
+      player.onGround = true;
+      break;
+    }
+  }
+
+  if (player.y >= 430) {
+    player.y = 430;
+    player.vy = 0;
+    player.onGround = true;
+  }
+
+  if (Math.abs(player.vx) > 0.2 && player.onGround) {
+    player.walkPhase += 0.2;
   } else {
     player.walkPhase = 0;
   }
 
-  const bob = player.vx !== 0 ? Math.abs(Math.sin(player.walkPhase)) * 3 : Math.sin(t * 0.004) * 1.2;
-  const legSwing = player.vx !== 0 ? Math.sin(player.walkPhase) * 6 : 0;
+  const bob = !player.onGround
+    ? 0
+    : Math.abs(player.vx) > 0.2
+      ? Math.abs(Math.sin(player.walkPhase)) * 3
+      : Math.sin(t * 0.004) * 1.2;
+  const legSwing = !player.onGround ? 4 : Math.abs(player.vx) > 0.2 ? Math.sin(player.walkPhase) * 6 : 0;
 
   ctx.save();
   ctx.translate(player.x, player.y - bob);
@@ -523,11 +568,16 @@ canvas.addEventListener("click", (e) => {
       window.addEventListener("keydown", (e) => {
   if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = true;
   if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = true;
+  if (e.key === "ArrowUp" || e.key === "w" || e.key === "W" || e.key === " ") {
+    e.preventDefault();
+    keys.jump = true;
+  }
 });
 
 window.addEventListener("keyup", (e) => {
   if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = false;
   if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = false;
+  if (e.key === "ArrowUp" || e.key === "w" || e.key === "W" || e.key === " ") keys.jump = false;
 });
 
 updateGearChain();
@@ -545,11 +595,16 @@ resetBtn.addEventListener("click", () => {
   window.addEventListener("keydown", (e) => {
   if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = true;
   if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = true;
+  if (e.key === "ArrowUp" || e.key === "w" || e.key === "W" || e.key === " ") {
+    e.preventDefault();
+    keys.jump = true;
+  }
 });
 
 window.addEventListener("keyup", (e) => {
   if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = false;
   if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = false;
+  if (e.key === "ArrowUp" || e.key === "w" || e.key === "W" || e.key === " ") keys.jump = false;
 });
 
 updateGearChain();
@@ -558,11 +613,16 @@ updateGearChain();
 window.addEventListener("keydown", (e) => {
   if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = true;
   if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = true;
+  if (e.key === "ArrowUp" || e.key === "w" || e.key === "W" || e.key === " ") {
+    e.preventDefault();
+    keys.jump = true;
+  }
 });
 
 window.addEventListener("keyup", (e) => {
   if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = false;
   if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = false;
+  if (e.key === "ArrowUp" || e.key === "w" || e.key === "W" || e.key === " ") keys.jump = false;
 });
 
 updateGearChain();
