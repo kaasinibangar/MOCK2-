@@ -75,6 +75,13 @@ const platformSwitch = {
   active: false
 };
 
+// Finish point on the right garden platform
+const finishPoint = {
+  x: 740,
+  y: 388,
+  reached: false
+};
+
 function freezePlatformGear() {
   platformGear.frozenUntil = performance.now() + 3000;
   platformSwitch.active = true;
@@ -460,12 +467,21 @@ function drawPlayer(t) {
   const prevY = player.y;
   player.y += player.vy;
 
-  // Platform & ground landing
+  // Platform & ground landing (includes frozen gear as a safe boarding bridge)
   player.onGround = false;
+  const isGearFrozen = t < platformGear.frozenUntil;
   const surfaces = [
     { x1: 75, x2: 205, y: 392 },
     { x1: 635, x2: 770, y: 388 }
   ];
+
+  if (isGearFrozen) {
+    surfaces.push({
+      x1: platformGear.x - platformGear.radius,
+      x2: platformGear.x + platformGear.radius,
+      y: platformGear.y - platformGear.radius
+    });
+  }
 
   for (const s of surfaces) {
     if (player.vy >= 0 && player.x >= s.x1 && player.x <= s.x2 && prevY <= s.y && player.y >= s.y) {
@@ -480,6 +496,14 @@ function drawPlayer(t) {
     player.y = 430;
     player.vy = 0;
     player.onGround = true;
+  }
+
+  // Check if player reached the finish point
+  if (!finishPoint.reached &&
+      Math.abs(player.x - finishPoint.x) < 26 &&
+      Math.abs(player.y - finishPoint.y) < 30) {
+    finishPoint.reached = true;
+    statusText.textContent = "Level 1 Complete! You crossed the garden safely.";
   }
 
   if (Math.abs(player.vx) > 0.2 && player.onGround) {
@@ -621,6 +645,43 @@ function drawSwitch(sw, label) {
   ctx.restore();
 }
 
+function drawFinishPoint() {
+  const { x, y, reached } = finishPoint;
+
+  ctx.save();
+  ctx.translate(x, y);
+
+  // Stone lantern pedestal
+  ctx.fillStyle = "#7d766d";
+  ctx.fillRect(-10, -8, 20, 8);
+  ctx.fillRect(-4, -26, 8, 18);
+
+  // Lantern box
+  ctx.fillStyle = reached ? "#f5c563" : "#d9cdb8";
+  ctx.fillRect(-9, -38, 18, 12);
+  ctx.strokeStyle = "#5c554d";
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(-9, -38, 18, 12);
+
+  // Lantern roof
+  ctx.fillStyle = "#5c554d";
+  ctx.beginPath();
+  ctx.moveTo(-14, -38);
+  ctx.lineTo(0, -48);
+  ctx.lineTo(14, -38);
+  ctx.closePath();
+  ctx.fill();
+
+  if (reached) {
+    ctx.fillStyle = "rgba(245, 197, 99, 0.35)";
+    ctx.beginPath();
+    ctx.arc(0, -32, 22, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
 function render(time = 0) {
   drawGardenBackdrop();
   drawBonsaiTree();
@@ -711,6 +772,7 @@ function render(time = 0) {
 
   drawSwitch(shutterSwitch, "[E] Flip");
   drawSwitch(platformSwitch, "[E] Freeze");
+  drawFinishPoint();
   drawPlayer(time);
 
   requestAnimationFrame(render);
