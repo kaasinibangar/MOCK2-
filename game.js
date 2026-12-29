@@ -48,6 +48,18 @@ const pebbles = [
 
 let solved = false;
 
+// Human-like 2D gardener character
+const player = {
+  x: 115,
+  y: 430,
+  vx: 0,
+  speed: 2.8,
+  facing: 1,
+  walkPhase: 0
+};
+
+const keys = { left: false, right: false };
+
 function updateGearChain() {
   // Reset all speeds
   for (const peg of pegs) {
@@ -362,7 +374,100 @@ function drawPeg(peg) {
   ctx.restore();
 }
 
-function render() {
+function drawPlayer(t) {
+  // Update horizontal movement
+  player.vx = 0;
+  if (keys.left) {
+    player.vx = -player.speed;
+    player.facing = -1;
+  }
+  if (keys.right) {
+    player.vx = player.speed;
+    player.facing = 1;
+  }
+
+  player.x = Math.max(80, Math.min(W - 80, player.x + player.vx));
+  if (player.vx !== 0) {
+    player.walkPhase += 0.18;
+  } else {
+    player.walkPhase = 0;
+  }
+
+  const bob = player.vx !== 0 ? Math.abs(Math.sin(player.walkPhase)) * 3 : Math.sin(t * 0.004) * 1.2;
+  const legSwing = player.vx !== 0 ? Math.sin(player.walkPhase) * 6 : 0;
+
+  ctx.save();
+  ctx.translate(player.x, player.y - bob);
+  ctx.scale(player.facing, 1);
+
+  // Soft ground shadow
+  ctx.fillStyle = "rgba(44, 38, 31, 0.18)";
+  ctx.beginPath();
+  ctx.ellipse(0, bob, 16, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Legs
+  ctx.strokeStyle = "#3a3532";
+  ctx.lineWidth = 5;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(-4, -18);
+  ctx.lineTo(-5 - legSwing, -2);
+  ctx.moveTo(4, -18);
+  ctx.lineTo(5 + legSwing, -2);
+  ctx.stroke();
+
+  // Boots
+  ctx.fillStyle = "#4a3325";
+  ctx.fillRect(-8 - legSwing, -4, 7, 4);
+  ctx.fillRect(2 + legSwing, -4, 7, 4);
+
+  // Tunic / torso
+  ctx.fillStyle = "#4f7a5a";
+  ctx.beginPath();
+  ctx.roundRect(-10, -44, 20, 27, 5);
+  ctx.fill();
+
+  // Waist sash
+  ctx.fillStyle = "#c99a49";
+  ctx.fillRect(-10, -26, 20, 4);
+
+  // Arm
+  ctx.strokeStyle = "#e8c39e";
+  ctx.lineWidth = 4.5;
+  ctx.beginPath();
+  ctx.moveTo(2, -38);
+  ctx.lineTo(10 - legSwing * 0.5, -24);
+  ctx.stroke();
+
+  // Head
+  ctx.fillStyle = "#f0cba8";
+  ctx.beginPath();
+  ctx.arc(0, -54, 10, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Eye
+  ctx.fillStyle = "#2c261f";
+  ctx.beginPath();
+  ctx.arc(4, -55, 1.6, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Straw garden hat
+  ctx.fillStyle = "#d9b775";
+  ctx.beginPath();
+  ctx.ellipse(0, -61, 16, 4, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(0, -62, 8, Math.PI, 0);
+  ctx.fill();
+  ctx.strokeStyle = "#9e7c3e";
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function render(time = 0) {
   drawGardenBackdrop();
   drawBonsaiTree();
 
@@ -399,6 +504,8 @@ function render() {
     }
   }
 
+  drawPlayer(time);
+
   requestAnimationFrame(render);
 }
 
@@ -413,7 +520,17 @@ canvas.addEventListener("click", (e) => {
     const dist = Math.hypot(mx - peg.x, my - peg.y);
     if (dist <= peg.radius) {
       peg.hasGear = !peg.hasGear;
-      updateGearChain();
+      window.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = true;
+  if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = true;
+});
+
+window.addEventListener("keyup", (e) => {
+  if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = false;
+  if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = false;
+});
+
+updateGearChain();
       break;
     }
   }
@@ -425,7 +542,27 @@ resetBtn.addEventListener("click", () => {
     peg.angle = 0;
   }
   targetGear.angle = 0;
-  updateGearChain();
+  window.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = true;
+  if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = true;
+});
+
+window.addEventListener("keyup", (e) => {
+  if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = false;
+  if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = false;
+});
+
+updateGearChain();
+});
+
+window.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = true;
+  if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = true;
+});
+
+window.addEventListener("keyup", (e) => {
+  if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = false;
+  if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = false;
 });
 
 updateGearChain();
