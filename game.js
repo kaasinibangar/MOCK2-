@@ -85,6 +85,12 @@ const finishPoint = {
   reached: false
 };
 
+// Level 2 rotating gears in different positions
+const level2Gears = [
+  { x: 270, y: 315, radius: 30, teeth: 10, angle: 0, speed: 0.028, color: "#b8863b", rim: "#8a6124" },
+  { x: 540, y: 330, radius: 34, teeth: 12, angle: 0, speed: -0.022, color: "#6b8e78", rim: "#466350" }
+];
+
 function freezePlatformGear() {
   platformGear.frozenUntil = performance.now() + 3000;
   platformSwitch.active = true;
@@ -870,6 +876,10 @@ function render(time = 0) {
     drawSwitch(platformSwitch, "[E] Freeze");
     drawFinishPoint();
   } else {
+    for (const g of level2Gears) {
+      g.angle += g.speed;
+      drawGear(g.x, g.y, g.radius, g.teeth, g.angle, g.color, g.rim);
+    }
     finishPoint.y = 375;
     drawFinishPoint();
   }
