@@ -1,10 +1,13 @@
 const canvas = document.getElementById("garden");
 const ctx = canvas.getContext("2d");
 const statusText = document.getElementById("status-text");
+const levelBadge = document.getElementById("level-badge");
+const levelBtn = document.getElementById("level-btn");
 const resetBtn = document.getElementById("reset-btn");
 
 const W = canvas.width;
 const H = canvas.height;
+let currentLevel = 1;
 
 // Level 1: Beginner Mode gear layout inside the bonsai garden
 const driveGear = {
@@ -114,7 +117,30 @@ function updateGearChain() {
     my <= shutterSwitch.y + 4
   ) {
     shutterSwitch.active = !shutterSwitch.active;
+    function switchLevel(lvl) {
+  currentLevel = lvl;
+  player.x = 115;
+  player.y = 430;
+  player.vx = 0;
+  player.vy = 0;
+  finishPoint.reached = false;
+
+  if (currentLevel === 2) {
+    levelBadge.textContent = "Level 2 \u00b7 New Garden";
+    levelBtn.textContent = "Level 1";
+    statusText.textContent = "Explore the new 3-tier bonsai garden!";
+  } else {
+    levelBadge.textContent = "Level 1 \u00b7 Beginner";
+    levelBtn.textContent = "Level 2";
     updateGearChain();
+  }
+}
+
+levelBtn.addEventListener("click", () => {
+  switchLevel(currentLevel === 1 ? 2 : 1);
+});
+
+updateGearChain();
     return;
   }
 
@@ -158,7 +184,72 @@ function updateGearChain() {
   }
 }
 
+function drawLevel2Backdrop() {
+  // Soft twilight blossom sky
+  const sky = ctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, "#e9edf5");
+  sky.addColorStop(1, "#f4e6e8");
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, H);
+
+  // Moon
+  ctx.beginPath();
+  ctx.arc(160, 95, 34, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(255, 244, 214, 0.75)";
+  ctx.fill();
+
+  // Distant hills
+  ctx.fillStyle = "rgba(122, 138, 158, 0.22)";
+  ctx.beginPath();
+  ctx.moveTo(0, 385);
+  ctx.quadraticCurveTo(260, 305, 500, 365);
+  ctx.quadraticCurveTo(690, 410, W, 330);
+  ctx.lineTo(W, H);
+  ctx.lineTo(0, H);
+  ctx.closePath();
+  ctx.fill();
+
+  // Stepped garden platforms (3-tier layout)
+  const platforms = [
+    { x: 75, y: 395, w: 145, color: "#7b8a8b", leg: "#5b6869" },
+    { x: 335, y: 340, w: 155, color: "#8c7a6b", leg: "#695a4e" },
+    { x: 610, y: 375, w: 155, color: "#6b8e78", leg: "#4d6957" }
+  ];
+
+  for (const p of platforms) {
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.roundRect(p.x, p.y, p.w, 16, 6);
+    ctx.fill();
+    ctx.fillStyle = p.leg;
+    ctx.fillRect(p.x + 18, p.y + 16, 14, 430 - p.y - 16);
+    ctx.fillRect(p.x + p.w - 32, p.y + 16, 14, 430 - p.y - 16);
+  }
+
+  // Garden table & tray
+  ctx.fillStyle = "#54433a";
+  ctx.fillRect(0, 440, W, 100);
+  ctx.fillStyle = "#3f312a";
+  ctx.fillRect(0, 440, W, 8);
+
+  ctx.fillStyle = "#cfd6d2";
+  ctx.beginPath();
+  ctx.roundRect(65, 430, W - 130, 56, 10);
+  ctx.fill();
+  ctx.strokeStyle = "#7a8580";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  // Companion bonsai trees on platforms
+  drawMiniBonsai(145, 395, "#8a5a6e", 0.72);
+  drawMiniBonsai(412, 340, "#4a6b7c", 0.68);
+}
+
 function drawGardenBackdrop() {
+  if (currentLevel === 2) {
+    drawLevel2Backdrop();
+    return;
+  }
   // Warm paper sky
   const sky = ctx.createLinearGradient(0, 0, 0, H);
   sky.addColorStop(0, "#f7f3e8");
@@ -470,10 +561,17 @@ function drawPlayer(t) {
   // Platform & ground landing (includes frozen gear as a safe boarding bridge)
   player.onGround = false;
   const isGearFrozen = t < platformGear.frozenUntil;
-  const surfaces = [
-    { x1: 75, x2: 205, y: 392 },
-    { x1: 635, x2: 770, y: 388 }
-  ];
+  const surfaces =
+    currentLevel === 2
+      ? [
+          { x1: 75, x2: 220, y: 395 },
+          { x1: 335, x2: 490, y: 340 },
+          { x1: 610, x2: 765, y: 375 }
+        ]
+      : [
+          { x1: 75, x2: 205, y: 392 },
+          { x1: 635, x2: 770, y: 388 }
+        ];
 
   if (isGearFrozen) {
     surfaces.push({
@@ -684,95 +782,79 @@ function drawFinishPoint() {
 
 function render(time = 0) {
   drawGardenBackdrop();
-  drawBonsaiTree();
 
-  // Draw drive & target gears
-  if (shutterSwitch.active) {
-    driveGear.angle += driveGear.speed;
-  }
-  drawGear(
-    driveGear.x,
-    driveGear.y,
-    driveGear.radius,
-    driveGear.teeth,
-    driveGear.angle,
-    driveGear.color,
-    driveGear.rim
-  );
+  if (currentLevel === 1) {
+    drawBonsaiTree();
 
-  targetGear.angle += targetGear.speed;
-  drawGear(
-    targetGear.x,
-    targetGear.y,
-    targetGear.radius,
-    targetGear.teeth,
-    targetGear.angle,
-    targetGear.color,
-    targetGear.rim
-  );
-
-  // Draw pegs and placed gears
-  // Check if player clicked either switch
-  if (
-    Math.abs(mx - shutterSwitch.x) <= 22 &&
-    my >= shutterSwitch.y - 42 &&
-    my <= shutterSwitch.y + 4
-  ) {
-    shutterSwitch.active = !shutterSwitch.active;
-    updateGearChain();
-    return;
-  }
-
-  if (
-    Math.abs(mx - platformSwitch.x) <= 22 &&
-    my >= platformSwitch.y - 42 &&
-    my <= platformSwitch.y + 4
-  ) {
-    freezePlatformGear();
-    return;
-  }
-
-  for (const peg of pegs) {
-    if (peg.hasGear) {
-      peg.angle += peg.speed;
-      drawGear(peg.x, peg.y, peg.radius, peg.teeth, peg.angle, "#c99a49", "#8a6124");
-    } else {
-      drawPeg(peg);
+    // Draw drive & target gears
+    if (shutterSwitch.active) {
+      driveGear.angle += driveGear.speed;
     }
+    drawGear(
+      driveGear.x,
+      driveGear.y,
+      driveGear.radius,
+      driveGear.teeth,
+      driveGear.angle,
+      driveGear.color,
+      driveGear.rim
+    );
+
+    targetGear.angle += targetGear.speed;
+    drawGear(
+      targetGear.x,
+      targetGear.y,
+      targetGear.radius,
+      targetGear.teeth,
+      targetGear.angle,
+      targetGear.color,
+      targetGear.rim
+    );
+
+    // Draw pegs and placed gears
+    for (const peg of pegs) {
+      if (peg.hasGear) {
+        peg.angle += peg.speed;
+        drawGear(peg.x, peg.y, peg.radius, peg.teeth, peg.angle, "#c99a49", "#8a6124");
+      } else {
+        drawPeg(peg);
+      }
+    }
+
+    // Platform rotation gear between the garden platforms (freezes briefly when switch is activated)
+    const isFrozen = time < platformGear.frozenUntil;
+    if (!isFrozen) {
+      platformGear.angle += platformGear.speed;
+      platformSwitch.active = false;
+    }
+
+    drawGear(
+      platformGear.x,
+      platformGear.y,
+      platformGear.radius,
+      platformGear.teeth,
+      platformGear.angle,
+      isFrozen ? "#8ab4c9" : "#7a9e7e",
+      isFrozen ? "#4e748a" : "#47664b"
+    );
+
+    if (isFrozen) {
+      const secs = Math.ceil((platformGear.frozenUntil - time) / 1000);
+      ctx.fillStyle = "rgba(44, 38, 31, 0.8)";
+      ctx.beginPath();
+      ctx.roundRect(platformGear.x - 28, platformGear.y - 58, 56, 18, 5);
+      ctx.fill();
+      ctx.fillStyle = "#e6f4fa";
+      ctx.font = "600 11px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(`Frozen ${secs}s`, platformGear.x, platformGear.y - 45);
+    }
+
+    drawSwitch(shutterSwitch, "[E] Flip");
+    drawSwitch(platformSwitch, "[E] Freeze");
+    drawFinishPoint();
   }
 
-  // Platform rotation gear between the garden platforms (freezes briefly when switch is activated)
-  const isFrozen = time < platformGear.frozenUntil;
-  if (!isFrozen) {
-    platformGear.angle += platformGear.speed;
-    platformSwitch.active = false;
-  }
-
-  drawGear(
-    platformGear.x,
-    platformGear.y,
-    platformGear.radius,
-    platformGear.teeth,
-    platformGear.angle,
-    isFrozen ? "#8ab4c9" : "#7a9e7e",
-    isFrozen ? "#4e748a" : "#47664b"
-  );
-
-  if (isFrozen) {
-    const secs = Math.ceil((platformGear.frozenUntil - time) / 1000);
-    ctx.fillStyle = "rgba(44, 38, 31, 0.8)";
-    ctx.beginPath();
-    ctx.roundRect(platformGear.x - 28, platformGear.y - 58, 56, 18, 5);
-    ctx.fill();
-    ctx.fillStyle = "#e6f4fa";
-    ctx.font = "600 11px Segoe UI, sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText(`Frozen ${secs}s`, platformGear.x, platformGear.y - 45);
-  }
-
-  drawSwitch(shutterSwitch, "[E] Flip");
-  drawSwitch(platformSwitch, "[E] Freeze");
-  drawFinishPoint();
   drawPlayer(time);
 
   requestAnimationFrame(render);
@@ -792,7 +874,30 @@ canvas.addEventListener("click", (e) => {
     my <= shutterSwitch.y + 4
   ) {
     shutterSwitch.active = !shutterSwitch.active;
+    function switchLevel(lvl) {
+  currentLevel = lvl;
+  player.x = 115;
+  player.y = 430;
+  player.vx = 0;
+  player.vy = 0;
+  finishPoint.reached = false;
+
+  if (currentLevel === 2) {
+    levelBadge.textContent = "Level 2 \u00b7 New Garden";
+    levelBtn.textContent = "Level 1";
+    statusText.textContent = "Explore the new 3-tier bonsai garden!";
+  } else {
+    levelBadge.textContent = "Level 1 \u00b7 Beginner";
+    levelBtn.textContent = "Level 2";
     updateGearChain();
+  }
+}
+
+levelBtn.addEventListener("click", () => {
+  switchLevel(currentLevel === 1 ? 2 : 1);
+});
+
+updateGearChain();
     return;
   }
 
@@ -819,7 +924,30 @@ canvas.addEventListener("click", (e) => {
   if (e.key === "e" || e.key === "E" || e.key === "Enter") {
     if (Math.abs(player.x - shutterSwitch.x) < 42 && Math.abs(player.y - shutterSwitch.y) < 45) {
       shutterSwitch.active = !shutterSwitch.active;
-      updateGearChain();
+      function switchLevel(lvl) {
+  currentLevel = lvl;
+  player.x = 115;
+  player.y = 430;
+  player.vx = 0;
+  player.vy = 0;
+  finishPoint.reached = false;
+
+  if (currentLevel === 2) {
+    levelBadge.textContent = "Level 2 \u00b7 New Garden";
+    levelBtn.textContent = "Level 1";
+    statusText.textContent = "Explore the new 3-tier bonsai garden!";
+  } else {
+    levelBadge.textContent = "Level 1 \u00b7 Beginner";
+    levelBtn.textContent = "Level 2";
+    updateGearChain();
+  }
+}
+
+levelBtn.addEventListener("click", () => {
+  switchLevel(currentLevel === 1 ? 2 : 1);
+});
+
+updateGearChain();
     } else if (Math.abs(player.x - platformSwitch.x) < 42 && Math.abs(player.y - platformSwitch.y) < 45) {
       freezePlatformGear();
     }
@@ -830,6 +958,29 @@ window.addEventListener("keyup", (e) => {
   if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = false;
   if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = false;
   if (e.key === "ArrowUp" || e.key === "w" || e.key === "W" || e.key === " ") keys.jump = false;
+});
+
+function switchLevel(lvl) {
+  currentLevel = lvl;
+  player.x = 115;
+  player.y = 430;
+  player.vx = 0;
+  player.vy = 0;
+  finishPoint.reached = false;
+
+  if (currentLevel === 2) {
+    levelBadge.textContent = "Level 2 \u00b7 New Garden";
+    levelBtn.textContent = "Level 1";
+    statusText.textContent = "Explore the new 3-tier bonsai garden!";
+  } else {
+    levelBadge.textContent = "Level 1 \u00b7 Beginner";
+    levelBtn.textContent = "Level 2";
+    updateGearChain();
+  }
+}
+
+levelBtn.addEventListener("click", () => {
+  switchLevel(currentLevel === 1 ? 2 : 1);
 });
 
 updateGearChain();
@@ -846,7 +997,30 @@ resetBtn.addEventListener("click", () => {
     my <= shutterSwitch.y + 4
   ) {
     shutterSwitch.active = !shutterSwitch.active;
+    function switchLevel(lvl) {
+  currentLevel = lvl;
+  player.x = 115;
+  player.y = 430;
+  player.vx = 0;
+  player.vy = 0;
+  finishPoint.reached = false;
+
+  if (currentLevel === 2) {
+    levelBadge.textContent = "Level 2 \u00b7 New Garden";
+    levelBtn.textContent = "Level 1";
+    statusText.textContent = "Explore the new 3-tier bonsai garden!";
+  } else {
+    levelBadge.textContent = "Level 1 \u00b7 Beginner";
+    levelBtn.textContent = "Level 2";
     updateGearChain();
+  }
+}
+
+levelBtn.addEventListener("click", () => {
+  switchLevel(currentLevel === 1 ? 2 : 1);
+});
+
+updateGearChain();
     return;
   }
 
@@ -874,7 +1048,30 @@ resetBtn.addEventListener("click", () => {
   if (e.key === "e" || e.key === "E" || e.key === "Enter") {
     if (Math.abs(player.x - shutterSwitch.x) < 42 && Math.abs(player.y - shutterSwitch.y) < 45) {
       shutterSwitch.active = !shutterSwitch.active;
-      updateGearChain();
+      function switchLevel(lvl) {
+  currentLevel = lvl;
+  player.x = 115;
+  player.y = 430;
+  player.vx = 0;
+  player.vy = 0;
+  finishPoint.reached = false;
+
+  if (currentLevel === 2) {
+    levelBadge.textContent = "Level 2 \u00b7 New Garden";
+    levelBtn.textContent = "Level 1";
+    statusText.textContent = "Explore the new 3-tier bonsai garden!";
+  } else {
+    levelBadge.textContent = "Level 1 \u00b7 Beginner";
+    levelBtn.textContent = "Level 2";
+    updateGearChain();
+  }
+}
+
+levelBtn.addEventListener("click", () => {
+  switchLevel(currentLevel === 1 ? 2 : 1);
+});
+
+updateGearChain();
     } else if (Math.abs(player.x - platformSwitch.x) < 42 && Math.abs(player.y - platformSwitch.y) < 45) {
       freezePlatformGear();
     }
@@ -885,6 +1082,29 @@ window.addEventListener("keyup", (e) => {
   if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = false;
   if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = false;
   if (e.key === "ArrowUp" || e.key === "w" || e.key === "W" || e.key === " ") keys.jump = false;
+});
+
+function switchLevel(lvl) {
+  currentLevel = lvl;
+  player.x = 115;
+  player.y = 430;
+  player.vx = 0;
+  player.vy = 0;
+  finishPoint.reached = false;
+
+  if (currentLevel === 2) {
+    levelBadge.textContent = "Level 2 \u00b7 New Garden";
+    levelBtn.textContent = "Level 1";
+    statusText.textContent = "Explore the new 3-tier bonsai garden!";
+  } else {
+    levelBadge.textContent = "Level 1 \u00b7 Beginner";
+    levelBtn.textContent = "Level 2";
+    updateGearChain();
+  }
+}
+
+levelBtn.addEventListener("click", () => {
+  switchLevel(currentLevel === 1 ? 2 : 1);
 });
 
 updateGearChain();
@@ -900,7 +1120,30 @@ window.addEventListener("keydown", (e) => {
   if (e.key === "e" || e.key === "E" || e.key === "Enter") {
     if (Math.abs(player.x - shutterSwitch.x) < 42 && Math.abs(player.y - shutterSwitch.y) < 45) {
       shutterSwitch.active = !shutterSwitch.active;
-      updateGearChain();
+      function switchLevel(lvl) {
+  currentLevel = lvl;
+  player.x = 115;
+  player.y = 430;
+  player.vx = 0;
+  player.vy = 0;
+  finishPoint.reached = false;
+
+  if (currentLevel === 2) {
+    levelBadge.textContent = "Level 2 \u00b7 New Garden";
+    levelBtn.textContent = "Level 1";
+    statusText.textContent = "Explore the new 3-tier bonsai garden!";
+  } else {
+    levelBadge.textContent = "Level 1 \u00b7 Beginner";
+    levelBtn.textContent = "Level 2";
+    updateGearChain();
+  }
+}
+
+levelBtn.addEventListener("click", () => {
+  switchLevel(currentLevel === 1 ? 2 : 1);
+});
+
+updateGearChain();
     } else if (Math.abs(player.x - platformSwitch.x) < 42 && Math.abs(player.y - platformSwitch.y) < 45) {
       freezePlatformGear();
     }
@@ -911,6 +1154,29 @@ window.addEventListener("keyup", (e) => {
   if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = false;
   if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = false;
   if (e.key === "ArrowUp" || e.key === "w" || e.key === "W" || e.key === " ") keys.jump = false;
+});
+
+function switchLevel(lvl) {
+  currentLevel = lvl;
+  player.x = 115;
+  player.y = 430;
+  player.vx = 0;
+  player.vy = 0;
+  finishPoint.reached = false;
+
+  if (currentLevel === 2) {
+    levelBadge.textContent = "Level 2 \u00b7 New Garden";
+    levelBtn.textContent = "Level 1";
+    statusText.textContent = "Explore the new 3-tier bonsai garden!";
+  } else {
+    levelBadge.textContent = "Level 1 \u00b7 Beginner";
+    levelBtn.textContent = "Level 2";
+    updateGearChain();
+  }
+}
+
+levelBtn.addEventListener("click", () => {
+  switchLevel(currentLevel === 1 ? 2 : 1);
 });
 
 updateGearChain();
