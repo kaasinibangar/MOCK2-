@@ -57,6 +57,24 @@ const shutterSwitch = {
   active: true
 };
 
+// Rotation gear between the left and right garden platforms
+const platformGear = {
+  x: 420,
+  y: 388,
+  radius: 34,
+  teeth: 10,
+  angle: 0,
+  speed: 0.03,
+  active: false
+};
+
+// Switch on the right platform to activate the platform rotation gear
+const platformSwitch = {
+  x: 655,
+  y: 388,
+  active: false
+};
+
 // Human-like 2D gardener character
 const player = {
   x: 115,
@@ -77,7 +95,7 @@ const keys = { left: false, right: false, jump: false };
 
 function updateGearChain() {
   // Reset all speeds
-  // Check if player clicked the shutter switch
+  // Check if player clicked either switch
   if (
     Math.abs(mx - shutterSwitch.x) <= 22 &&
     my >= shutterSwitch.y - 42 &&
@@ -85,6 +103,15 @@ function updateGearChain() {
   ) {
     shutterSwitch.active = !shutterSwitch.active;
     updateGearChain();
+    return;
+  }
+
+  if (
+    Math.abs(mx - platformSwitch.x) <= 22 &&
+    my >= platformSwitch.y - 42 &&
+    my <= platformSwitch.y + 4
+  ) {
+    platformSwitch.active = !platformSwitch.active;
     return;
   }
 
@@ -534,8 +561,8 @@ function drawPlayer(t) {
   ctx.restore();
 }
 
-function drawShutterSwitch() {
-  const { x, y, active } = shutterSwitch;
+function drawSwitch(sw, label) {
+  const { x, y, active } = sw;
   const nearPlayer = Math.abs(player.x - x) < 42 && Math.abs(player.y - y) < 45;
 
   ctx.save();
@@ -547,7 +574,7 @@ function drawShutterSwitch() {
   ctx.roundRect(-14, -8, 28, 8, 3);
   ctx.fill();
 
-  // Shutter housing
+  // Switch housing
   ctx.fillStyle = active ? "#4e7c59" : "#8c4a3e";
   ctx.beginPath();
   ctx.roundRect(-10, -24, 20, 16, 4);
@@ -578,12 +605,12 @@ function drawShutterSwitch() {
   if (nearPlayer) {
     ctx.fillStyle = "rgba(44, 38, 31, 0.85)";
     ctx.beginPath();
-    ctx.roundRect(-22, -52, 44, 18, 5);
+    ctx.roundRect(-24, -52, 48, 18, 5);
     ctx.fill();
     ctx.fillStyle = "#faf6ee";
     ctx.font = "600 11px Segoe UI, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("[E] Flip", 0, -39);
+    ctx.fillText(label, 0, -39);
   }
 
   ctx.restore();
@@ -619,7 +646,7 @@ function render(time = 0) {
   );
 
   // Draw pegs and placed gears
-  // Check if player clicked the shutter switch
+  // Check if player clicked either switch
   if (
     Math.abs(mx - shutterSwitch.x) <= 22 &&
     my >= shutterSwitch.y - 42 &&
@@ -627,6 +654,15 @@ function render(time = 0) {
   ) {
     shutterSwitch.active = !shutterSwitch.active;
     updateGearChain();
+    return;
+  }
+
+  if (
+    Math.abs(mx - platformSwitch.x) <= 22 &&
+    my >= platformSwitch.y - 42 &&
+    my <= platformSwitch.y + 4
+  ) {
+    platformSwitch.active = !platformSwitch.active;
     return;
   }
 
@@ -639,7 +675,22 @@ function render(time = 0) {
     }
   }
 
-  drawShutterSwitch();
+  // Platform rotation gear between the garden platforms
+  if (platformSwitch.active) {
+    platformGear.angle += platformGear.speed;
+  }
+  drawGear(
+    platformGear.x,
+    platformGear.y,
+    platformGear.radius,
+    platformGear.teeth,
+    platformGear.angle,
+    "#7a9e7e",
+    "#47664b"
+  );
+
+  drawSwitch(shutterSwitch, "[E] Flip");
+  drawSwitch(platformSwitch, "[E] Gear");
   drawPlayer(time);
 
   requestAnimationFrame(render);
@@ -652,7 +703,7 @@ canvas.addEventListener("click", (e) => {
   const mx = (e.clientX - rect.left) * scaleX;
   const my = (e.clientY - rect.top) * scaleY;
 
-  // Check if player clicked the shutter switch
+  // Check if player clicked either switch
   if (
     Math.abs(mx - shutterSwitch.x) <= 22 &&
     my >= shutterSwitch.y - 42 &&
@@ -660,6 +711,15 @@ canvas.addEventListener("click", (e) => {
   ) {
     shutterSwitch.active = !shutterSwitch.active;
     updateGearChain();
+    return;
+  }
+
+  if (
+    Math.abs(mx - platformSwitch.x) <= 22 &&
+    my >= platformSwitch.y - 42 &&
+    my <= platformSwitch.y + 4
+  ) {
+    platformSwitch.active = !platformSwitch.active;
     return;
   }
 
@@ -674,11 +734,13 @@ canvas.addEventListener("click", (e) => {
     e.preventDefault();
     keys.jump = true;
   }
-  if ((e.key === "e" || e.key === "E" || e.key === "Enter") &&
-      Math.abs(player.x - shutterSwitch.x) < 42 &&
-      Math.abs(player.y - shutterSwitch.y) < 45) {
-    shutterSwitch.active = !shutterSwitch.active;
-    updateGearChain();
+  if (e.key === "e" || e.key === "E" || e.key === "Enter") {
+    if (Math.abs(player.x - shutterSwitch.x) < 42 && Math.abs(player.y - shutterSwitch.y) < 45) {
+      shutterSwitch.active = !shutterSwitch.active;
+      updateGearChain();
+    } else if (Math.abs(player.x - platformSwitch.x) < 42 && Math.abs(player.y - platformSwitch.y) < 45) {
+      platformSwitch.active = !platformSwitch.active;
+    }
   }
 });
 
@@ -695,7 +757,7 @@ updateGearChain();
 });
 
 resetBtn.addEventListener("click", () => {
-  // Check if player clicked the shutter switch
+  // Check if player clicked either switch
   if (
     Math.abs(mx - shutterSwitch.x) <= 22 &&
     my >= shutterSwitch.y - 42 &&
@@ -703,6 +765,15 @@ resetBtn.addEventListener("click", () => {
   ) {
     shutterSwitch.active = !shutterSwitch.active;
     updateGearChain();
+    return;
+  }
+
+  if (
+    Math.abs(mx - platformSwitch.x) <= 22 &&
+    my >= platformSwitch.y - 42 &&
+    my <= platformSwitch.y + 4
+  ) {
+    platformSwitch.active = !platformSwitch.active;
     return;
   }
 
@@ -718,11 +789,13 @@ resetBtn.addEventListener("click", () => {
     e.preventDefault();
     keys.jump = true;
   }
-  if ((e.key === "e" || e.key === "E" || e.key === "Enter") &&
-      Math.abs(player.x - shutterSwitch.x) < 42 &&
-      Math.abs(player.y - shutterSwitch.y) < 45) {
-    shutterSwitch.active = !shutterSwitch.active;
-    updateGearChain();
+  if (e.key === "e" || e.key === "E" || e.key === "Enter") {
+    if (Math.abs(player.x - shutterSwitch.x) < 42 && Math.abs(player.y - shutterSwitch.y) < 45) {
+      shutterSwitch.active = !shutterSwitch.active;
+      updateGearChain();
+    } else if (Math.abs(player.x - platformSwitch.x) < 42 && Math.abs(player.y - platformSwitch.y) < 45) {
+      platformSwitch.active = !platformSwitch.active;
+    }
   }
 });
 
@@ -742,11 +815,13 @@ window.addEventListener("keydown", (e) => {
     e.preventDefault();
     keys.jump = true;
   }
-  if ((e.key === "e" || e.key === "E" || e.key === "Enter") &&
-      Math.abs(player.x - shutterSwitch.x) < 42 &&
-      Math.abs(player.y - shutterSwitch.y) < 45) {
-    shutterSwitch.active = !shutterSwitch.active;
-    updateGearChain();
+  if (e.key === "e" || e.key === "E" || e.key === "Enter") {
+    if (Math.abs(player.x - shutterSwitch.x) < 42 && Math.abs(player.y - shutterSwitch.y) < 45) {
+      shutterSwitch.active = !shutterSwitch.active;
+      updateGearChain();
+    } else if (Math.abs(player.x - platformSwitch.x) < 42 && Math.abs(player.y - platformSwitch.y) < 45) {
+      platformSwitch.active = !platformSwitch.active;
+    }
   }
 });
 
